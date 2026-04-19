@@ -1,18 +1,33 @@
-import xgboost as xgb
-from sklearn.ensemble import RandomForestClassifier
+from xgboost import XGBClassifier
+from tensorflow.keras.models import Model
+from tensorflow.keras.layers import Input, Dense
+from tensorflow.keras.optimizers import Adam
 
-def build_xgboost_model(params=None):
-    """Build and return an XGBoost classifier."""
-    if params is None:
-        params = {
-            'n_estimators': 100,
-            'max_depth': 6,
-            'learning_rate': 0.1,
-            'objective': 'binary:logistic',
-            'random_state': 42
-        }
-    return xgb.XGBClassifier(**params)
+# Supervised Approach: XGBoost
+def train_xgboost(X_train, y_train):
+    # n_jobs=-1 uses all cores of your Ultra 7 for faster training
+    model = XGBClassifier(
+        n_estimators=100, 
+        max_depth=4, 
+        learning_rate=0.1, 
+        n_jobs=-1, 
+        random_state=42
+    )
+    model.fit(X_train, y_train)
+    return model
 
-def build_autoencoder_model(input_dim):
-    """Build and return an AutoEncoder model for anomaly detection."""
-    pass
+# Unsupervised Approach: Autoencoder
+def build_autoencoder(input_dim):
+    input_layer = Input(shape=(input_dim,))
+    
+    # Encoder
+    encoder = Dense(14, activation="tanh")(input_layer)
+    encoder = Dense(7, activation="tanh")(encoder)
+    
+    # Decoder
+    decoder = Dense(14, activation="tanh")(encoder)
+    decoder = Dense(input_dim, activation="tanh")(decoder)
+    
+    autoencoder = Model(inputs=input_layer, outputs=decoder)
+    autoencoder.compile(optimizer=Adam(learning_rate=0.001), loss='mse')
+    return autoencoder
